@@ -179,32 +179,20 @@
       position: absolute; inset: 0; background: rgba(2,44,34,0.25); pointer-events: none;
     }
 
-    /* Flower / Symbol fills ~50% of tile button */
+    /* Full-button SVG / Symbol fill (~84% of tile button) */
     .tile-art-wrap {
-      width: 50%;
-      height: 50%;
+      width: 84%;
+      height: 84%;
       display: flex;
       align-items: center;
       justify-content: center;
       line-height: 1;
       pointer-events: none;
     }
-    .tile-art-glyph {
+    .tile-art-svg {
       width: 100%;
       height: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 100cqw;
-      line-height: 1;
-    }
-    .tile-face, .tray-tile-face, .lockup-face {
-      container-type: size;
-    }
-    .tile-face .tile-art-glyph,
-    .tray-tile-face .tile-art-glyph,
-    .lockup-face .tile-art-glyph {
-      font-size: min(50cqw, 50cqh);
+      display: block;
     }
 
     /* Toast */
@@ -286,7 +274,7 @@
     .lockup-tile.center { position: relative; z-index: 2; width: 80px; height: 96px; }
     .lockup-face {
       width: 100%; height: 100%; border-radius: 12px; background: #f8faf7;
-      border: 1px solid #fff; transform: translateY(-4px); padding: 7px;
+      border: 1px solid #fff; transform: translateY(-4px); padding: 6px;
       display: flex; align-items: center; justify-content: center;
     }
     h1 {
@@ -414,23 +402,23 @@
         'bamboo1', 'bamboo2', 'bamboo4', 'dots2', 'dots4', 'num1', 'num3', 'num8'
       ];
 
-      const KIND_META = {
-        sunflower: { glyph: '🌻', label: 'Sunflower', color: '#eab308' },
-        tulip:     { glyph: '🌷', label: 'Tulip',     color: '#ec4899' },
-        hyacinth:  { glyph: '🪻', label: 'Hyacinth',  color: '#8b5cf6' },
-        lily:      { glyph: '🪷', label: 'Lotus',     color: '#f43f5e' },
-        daisy:     { glyph: '🌼', label: 'Daisy',     color: '#f59e0b' },
-        calla:     { glyph: '🌺', label: 'Hibiscus',  color: '#e11d48' },
-        rose:      { glyph: '🌹', label: 'Rose',      color: '#dc2626' },
-        bird:      { glyph: '🐦', label: 'Nightbird', color: '#0284c7' },
-        bamboo1:   { glyph: '🎋', label: 'Bamboo I',  color: '#16a34a' },
-        bamboo2:   { glyph: '🎍', label: 'Bamboo II', color: '#15803d' },
-        bamboo4:   { glyph: '🌿', label: 'Bamboo IV', color: '#059669' },
-        dots2:     { glyph: '🀄', label: 'Mahjong',   color: '#b91c1c' },
-        dots4:     { glyph: '🎴', label: 'Floral',    color: '#c026d3' },
-        num1:      { glyph: '一', label: 'One',       color: '#0f172a' },
-        num3:      { glyph: '三', label: 'Three',     color: '#1e3a8a' },
-        num8:      { glyph: '八', label: 'Eight',     color: '#991b1b' }
+      const KIND_LABELS = {
+        sunflower: 'Sunflower',
+        tulip: 'Tulip',
+        hyacinth: 'Hyacinth',
+        lily: 'Lily',
+        daisy: 'Daisy',
+        calla: 'Calla',
+        rose: 'Rose',
+        bird: 'Bird',
+        bamboo1: 'Bamboo 1',
+        bamboo2: 'Bamboo 2',
+        bamboo4: 'Bamboo 4',
+        dots2: 'Dots 2',
+        dots4: 'Dots 4',
+        num1: 'One',
+        num3: 'Three',
+        num8: 'Eight'
       };
 
       const LEVEL_NAMES = [
@@ -512,6 +500,31 @@
         toastTimer = setTimeout(() => toastEl.classList.add('hidden'), duration);
       }
 
+      // Rain + Cricket sound synthesis
+      function triggerCricketChirp(ctx, dest) {
+        if (!state.soundOn || !ctx || ctx.state !== 'running') return;
+        const now = ctx.currentTime;
+        const pulses = 3;
+        for (let i = 0; i < pulses; i++) {
+          const start = now + i * 0.065;
+          const dur = 0.042;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(4150 + Math.random() * 250, start);
+          osc.frequency.exponentialRampToValueAtTime(4450, start + dur);
+
+          gain.gain.setValueAtTime(0.0001, start);
+          gain.gain.linearRampToValueAtTime(0.014, start + 0.008);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+
+          osc.connect(gain);
+          gain.connect(dest);
+          osc.start(start);
+          osc.stop(start + dur + 0.005);
+        }
+      }
+
       function ensureAudio() {
         if (!state.soundOn) return null;
         if (!audioCtx) {
@@ -535,19 +548,41 @@
 
           const filter = audioCtx.createBiquadFilter();
           filter.type = 'bandpass';
-          filter.frequency.value = 1100;
+          filter.frequency.value = 1150;
           filter.Q.value = 0.7;
 
-          const gain = audioCtx.createGain();
-          gain.gain.value = 0.025;
+          const rainGain = audioCtx.createGain();
+          rainGain.gain.value = 0.025;
+
+          const cricketBus = audioCtx.createGain();
+          cricketBus.gain.value = 1;
 
           whiteNoise.connect(filter);
-          filter.connect(gain);
-          gain.connect(audioCtx.destination);
+          filter.connect(rainGain);
+          rainGain.connect(audioCtx.destination);
+          cricketBus.connect(audioCtx.destination);
           whiteNoise.start();
-          ambientNodes = { whiteNoise, gain };
+
+          const cricketTimer = setInterval(() => {
+            if (state.soundOn && audioCtx && audioCtx.state === 'running') {
+              triggerCricketChirp(audioCtx, cricketBus);
+              if (Math.random() > 0.45) {
+                setTimeout(() => triggerCricketChirp(audioCtx, cricketBus), 140);
+              }
+            }
+          }, 1650);
+
+          ambientNodes = { whiteNoise, rainGain, cricketBus, cricketTimer };
         }
         return audioCtx;
+      }
+
+      function stopAmbientAudio() {
+        if (ambientNodes) {
+          clearInterval(ambientNodes.cricketTimer);
+          try { ambientNodes.whiteNoise.stop(); } catch {}
+          ambientNodes = null;
+        }
       }
 
       function playTone(freq = 520, dur = 0.12, type = 'sine', vol = 0.08) {
@@ -567,10 +602,9 @@
 
       function toggleSound() {
         state.soundOn = !state.soundOn;
-        if (!state.soundOn && ambientNodes) {
-          try { ambientNodes.whiteNoise.stop(); } catch {}
-          ambientNodes = null;
-        } else if (state.soundOn) {
+        if (!state.soundOn) {
+          stopAmbientAudio();
+        } else {
           ensureAudio();
           playTone(660, 0.1, 'sine', 0.06);
         }
@@ -600,9 +634,9 @@
       }
 
       function buildLevelTiles(levelNum) {
-        const kindCount = Math.min(ALL_KINDS.length, 5 + Math.floor((levelNum - 1) / 2));
+        const kindCount = Math.min(ALL_KINDS.length, 6 + Math.floor((levelNum - 1) * 0.8));
         const selectedKinds = ALL_KINDS.slice(0, kindCount);
-        const tripleGroups = Math.min(14, 5 + Math.floor(levelNum * 0.7));
+        const tripleGroups = Math.min(15, 6 + Math.floor(levelNum * 0.7));
         const pool = [];
         for (let g = 0; g < tripleGroups; g++) {
           const kind = selectedKinds[g % selectedKinds.length];
@@ -813,7 +847,7 @@
           <div class="modal-card">
             <h2>Out of ${names[boosterKey]}</h2>
             <p class="subtitle">Support AK Mahjong to get +${CLAIM_REWARD_AMOUNT} ${names[boosterKey]} and keep playing.</p>
-            <button type="button" class="btn-primary" id="ad-sponsor-claim-btn">Open Sponsor Link Claim ${CLAIM_REWARD_AMOUNT}</button>
+            <button type="button" class="btn-primary" id="ad-sponsor-claim-btn">Click Sponsor Link Claim +${CLAIM_REWARD_AMOUNT}</button>
             <button type="button" class="btn-secondary" id="ad-cancel-btn">Cancel</button>
           </div>
         `;
@@ -832,13 +866,166 @@
         };
       }
 
+      // Full-button SVG artwork for flowers, bird, bamboo, dots & numerals
+      function getKindSvg(kind) {
+        switch (kind) {
+          case 'sunflower':
+            return `<svg class="tile-art-svg" viewBox="0 0 64 64">
+              <path d="M32 38 V58" stroke="#15803d" stroke-width="4" stroke-linecap="round"/>
+              <path d="M32 48 Q20 44 18 52 Q26 55 32 48Z" fill="#22c55e"/>
+              <path d="M32 45 Q44 41 46 49 Q38 52 32 45Z" fill="#16a34a"/>
+              <g fill="#f59e0b">
+                <ellipse cx="32" cy="11" rx="4.5" ry="8"/>
+                <ellipse cx="32" cy="35" rx="4.5" ry="8"/>
+                <ellipse cx="20" cy="23" rx="8" ry="4.5"/>
+                <ellipse cx="44" cy="23" rx="8" ry="4.5"/>
+                <ellipse cx="23.5" cy="14.5" rx="5" ry="8" transform="rotate(-45 23.5 14.5)"/>
+                <ellipse cx="40.5" cy="31.5" rx="5" ry="8" transform="rotate(-45 40.5 31.5)"/>
+                <ellipse cx="40.5" cy="14.5" rx="5" ry="8" transform="rotate(45 40.5 14.5)"/>
+                <ellipse cx="23.5" cy="31.5" rx="5" ry="8" transform="rotate(45 23.5 31.5)"/>
+              </g>
+              <circle cx="32" cy="23" r="8.5" fill="#78350f"/>
+              <circle cx="30" cy="21" r="1.4" fill="#fbbf24"/>
+              <circle cx="34" cy="21" r="1.4" fill="#fbbf24"/>
+              <circle cx="32" cy="25" r="1.4" fill="#fbbf24"/>
+            </svg>`;
+          case 'tulip':
+            return `<svg class="tile-art-svg" viewBox="0 0 64 64">
+              <path d="M32 34 V58" stroke="#15803d" stroke-width="4" stroke-linecap="round"/>
+              <path d="M32 54 Q18 50 16 38 Q26 42 32 54Z" fill="#22c55e"/>
+              <path d="M32 54 Q46 50 48 38 Q38 42 32 54Z" fill="#16a34a"/>
+              <path d="M18 14 C18 28 24 36 32 36 C40 36 46 28 46 14 L39 22 L32 10 L25 22 Z" fill="#ec4899"/>
+              <path d="M24 16 C24 27 28 35 32 36 C36 35 40 27 40 16 L32 23 Z" fill="#f472b6"/>
+            </svg>`;
+          case 'hyacinth':
+            return `<svg class="tile-art-svg" viewBox="0 0 64 64">
+              <path d="M32 22 V58" stroke="#15803d" stroke-width="3.6" stroke-linecap="round"/>
+              <path d="M32 55 Q19 49 18 35 Q27 40 32 55Z" fill="#22c55e"/>
+              <path d="M32 55 Q45 49 46 35 Q37 40 32 55Z" fill="#16a34a"/>
+              <g fill="#7c3aed">
+                <circle cx="32" cy="11" r="5.5"/>
+                <circle cx="25" cy="18" r="6"/>
+                <circle cx="39" cy="18" r="6"/>
+                <circle cx="32" cy="22" r="6.2"/>
+                <circle cx="23" cy="27" r="5.8"/>
+                <circle cx="41" cy="27" r="5.8"/>
+                <circle cx="32" cy="32" r="5.8"/>
+              </g>
+              <circle cx="32" cy="21" r="2" fill="#ddd6fe"/>
+              <circle cx="26" cy="26" r="1.8" fill="#ddd6fe"/>
+              <circle cx="38" cy="26" r="1.8" fill="#ddd6fe"/>
+            </svg>`;
+          case 'lily':
+            return `<svg class="tile-art-svg" viewBox="0 0 64 64">
+              <path d="M32 36 V58" stroke="#15803d" stroke-width="3.8" stroke-linecap="round"/>
+              <path d="M14 22 C18 34 26 38 32 38 C38 38 46 34 50 22 L38 28 L32 10 L26 28 Z" fill="#fb923c"/>
+              <path d="M21 24 C23 32 28 37 32 38 C36 37 41 32 43 24 L32 29 Z" fill="#fdba74"/>
+              <circle cx="32" cy="28" r="3" fill="#b45309"/>
+            </svg>`;
+          case 'daisy':
+            return `<svg class="tile-art-svg" viewBox="0 0 64 64">
+              <path d="M32 36 V58" stroke="#15803d" stroke-width="3.8" stroke-linecap="round"/>
+              <path d="M32 50 Q20 47 18 54 Q26 56 32 50Z" fill="#22c55e"/>
+              <g fill="#fde047" stroke="#eab308" stroke-width="1.2">
+                <ellipse cx="32" cy="11" rx="5" ry="8.5"/>
+                <ellipse cx="32" cy="35" rx="5" ry="8.5"/>
+                <ellipse cx="20" cy="23" rx="8.5" ry="5"/>
+                <ellipse cx="44" cy="23" rx="8.5" ry="5"/>
+                <ellipse cx="23.5" cy="14.5" rx="5" ry="8.5" transform="rotate(-45 23.5 14.5)"/>
+                <ellipse cx="40.5" cy="31.5" rx="5" ry="8.5" transform="rotate(-45 40.5 31.5)"/>
+                <ellipse cx="40.5" cy="14.5" rx="5" ry="8.5" transform="rotate(45 40.5 14.5)"/>
+                <ellipse cx="23.5" cy="31.5" rx="5" ry="8.5" transform="rotate(45 23.5 31.5)"/>
+              </g>
+              <circle cx="32" cy="23" r="7" fill="#f97316"/>
+            </svg>`;
+          case 'calla':
+            return `<svg class="tile-art-svg" viewBox="0 0 64 64">
+              <path d="M32 36 V58" stroke="#15803d" stroke-width="3.8" stroke-linecap="round"/>
+              <path d="M32 53 Q19 49 17 40 Q26 43 32 53Z" fill="#22c55e"/>
+              <path d="M20 12 C17 24 22 36 32 38 C42 36 47 24 44 12 C38 22 26 22 20 12Z" fill="#fbbf24"/>
+              <path d="M32 18 L34 33" stroke="#d97706" stroke-width="3" stroke-linecap="round"/>
+            </svg>`;
+          case 'rose':
+            return `<svg class="tile-art-svg" viewBox="0 0 64 64">
+              <path d="M32 36 V58" stroke="#15803d" stroke-width="3.8" stroke-linecap="round"/>
+              <path d="M32 49 Q18 45 17 53 Q25 56 32 49Z" fill="#16a34a"/>
+              <path d="M32 47 Q46 43 47 51 Q39 54 32 47Z" fill="#15803d"/>
+              <circle cx="32" cy="23" r="14" fill="#dc2626"/>
+              <path d="M22 21 C22 14 42 14 42 21 C42 29 32 33 26 27 C23 24 26 19 32 19 C36 19 38 22 36 25" fill="none" stroke="#fecaca" stroke-width="2.4" stroke-linecap="round"/>
+            </svg>`;
+          case 'bird':
+            return `<svg class="tile-art-svg" viewBox="0 0 64 64">
+              <path d="M12 44 C18 30 34 26 48 30 C44 40 34 46 12 44Z" fill="#0284c7"/>
+              <circle cx="42" cy="24" r="9" fill="#0369a1"/>
+              <polygon points="50,22 60,25 50,28" fill="#f59e0b"/>
+              <circle cx="44.5" cy="22" r="1.8" fill="#fff"/>
+              <path d="M22 36 Q30 32 38 37" stroke="#38bdf8" stroke-width="3" fill="none" stroke-linecap="round"/>
+              <path d="M26 45 L23 55 M34 45 L37 55" stroke="#ca8a04" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>`;
+          case 'bamboo1':
+            return `<svg class="tile-art-svg" viewBox="0 0 64 64">
+              <rect x="27" y="10" width="10" height="44" rx="4" fill="#15803d"/>
+              <line x1="26" y1="24" x2="38" y2="24" stroke="#86efac" stroke-width="2.5"/>
+              <line x1="26" y1="40" x2="38" y2="40" stroke="#86efac" stroke-width="2.5"/>
+              <path d="M36 18 Q50 12 52 22 Q42 24 36 18Z" fill="#22c55e"/>
+              <path d="M28 34 Q14 28 12 38 Q22 40 28 34Z" fill="#16a34a"/>
+            </svg>`;
+          case 'bamboo2':
+            return `<svg class="tile-art-svg" viewBox="0 0 64 64">
+              <rect x="15" y="10" width="9" height="44" rx="4" fill="#15803d"/>
+              <rect x="40" y="10" width="9" height="44" rx="4" fill="#15803d"/>
+              <line x1="14" y1="26" x2="25" y2="26" stroke="#86efac" stroke-width="2.4"/>
+              <line x1="14" y1="40" x2="25" y2="40" stroke="#86efac" stroke-width="2.4"/>
+              <line x1="39" y1="26" x2="50" y2="26" stroke="#86efac" stroke-width="2.4"/>
+              <line x1="39" y1="40" x2="50" y2="40" stroke="#86efac" stroke-width="2.4"/>
+              <path d="M24 18 L34 14 M40 34 L30 30" stroke="#22c55e" stroke-width="3" stroke-linecap="round"/>
+            </svg>`;
+          case 'bamboo4':
+            return `<svg class="tile-art-svg" viewBox="0 0 64 64">
+              <rect x="16" y="10" width="8" height="18" rx="3.5" fill="#15803d"/>
+              <rect x="40" y="10" width="8" height="18" rx="3.5" fill="#15803d"/>
+              <rect x="16" y="36" width="8" height="18" rx="3.5" fill="#16a34a"/>
+              <rect x="40" y="36" width="8" height="18" rx="3.5" fill="#16a34a"/>
+              <circle cx="32" cy="32" r="4" fill="#22c55e"/>
+            </svg>`;
+          case 'dots2':
+            return `<svg class="tile-art-svg" viewBox="0 0 64 64">
+              <circle cx="32" cy="19" r="10" fill="#16a34a" stroke="#14532d" stroke-width="2.5"/>
+              <circle cx="32" cy="19" r="4" fill="#fef08a"/>
+              <circle cx="32" cy="45" r="10" fill="#dc2626" stroke="#7f1d1d" stroke-width="2.5"/>
+              <circle cx="32" cy="45" r="4" fill="#fef08a"/>
+            </svg>`;
+          case 'dots4':
+            return `<svg class="tile-art-svg" viewBox="0 0 64 64">
+              <circle cx="19" cy="19" r="8.5" fill="#16a34a" stroke="#14532d" stroke-width="2"/>
+              <circle cx="45" cy="19" r="8.5" fill="#dc2626" stroke="#7f1d1d" stroke-width="2"/>
+              <circle cx="19" cy="45" r="8.5" fill="#2563eb" stroke="#1e3a8a" stroke-width="2"/>
+              <circle cx="45" cy="45" r="8.5" fill="#d97706" stroke="#78350f" stroke-width="2"/>
+            </svg>`;
+          case 'num1':
+            return `<svg class="tile-art-svg" viewBox="0 0 64 64">
+              <line x1="10" y1="32" x2="54" y2="32" stroke="#0f172a" stroke-width="7.5" stroke-linecap="round"/>
+            </svg>`;
+          case 'num3':
+            return `<svg class="tile-art-svg" viewBox="0 0 64 64">
+              <line x1="14" y1="15" x2="50" y2="15" stroke="#1e3a8a" stroke-width="6.5" stroke-linecap="round"/>
+              <line x1="18" y1="32" x2="46" y2="32" stroke="#1e3a8a" stroke-width="6.5" stroke-linecap="round"/>
+              <line x1="11" y1="49" x2="53" y2="49" stroke="#1e3a8a" stroke-width="6.5" stroke-linecap="round"/>
+            </svg>`;
+          case 'num8':
+            return `<svg class="tile-art-svg" viewBox="0 0 64 64">
+              <path d="M32 14 C27 32 19 44 11 50" fill="none" stroke="#991b1b" stroke-width="6.5" stroke-linecap="round"/>
+              <path d="M32 14 C37 32 45 44 53 50" fill="none" stroke="#991b1b" stroke-width="6.5" stroke-linecap="round"/>
+            </svg>`;
+          default:
+            return `<svg class="tile-art-svg" viewBox="0 0 64 64">
+              <circle cx="32" cy="32" r="20" fill="#16a34a"/>
+            </svg>`;
+        }
+      }
+
       function renderTileFace(kind) {
-        const meta = KIND_META[kind] || { glyph: '🀄', label: kind, color: '#0f172a' };
-        return `
-          <div class="tile-art-wrap">
-            <span class="tile-art-glyph" style="color:${meta.color};">${meta.glyph}</span>
-          </div>
-        `;
+        return `<div class="tile-art-wrap">${getKindSvg(kind)}</div>`;
       }
 
       function renderHud() {
@@ -904,7 +1091,7 @@
               class="tile-btn ${blocked ? 'blocked' : 'free'} ${hinted ? 'hinted' : ''}"
               data-tile-id="${tile.id}"
               style="width:${tileW}px;height:${tileH}px;left:${left}px;top:${top}px;z-index:${tile.z * 10 + Math.round(tile.y)};"
-              aria-label="${KIND_META[tile.kind]?.label || tile.kind}${blocked ? ' (blocked)' : ''}"
+              aria-label="${KIND_LABELS[tile.kind] || tile.kind}${blocked ? ' (blocked)' : ''}"
             >
               <div class="tile-base"></div>
               <div class="tile-bevel"></div>
