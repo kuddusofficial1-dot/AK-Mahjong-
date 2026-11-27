@@ -179,6 +179,34 @@
       position: absolute; inset: 0; background: rgba(2,44,34,0.25); pointer-events: none;
     }
 
+    /* Flower / Symbol fills ~50% of tile button */
+    .tile-art-wrap {
+      width: 50%;
+      height: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      pointer-events: none;
+    }
+    .tile-art-glyph {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 100cqw;
+      line-height: 1;
+    }
+    .tile-face, .tray-tile-face, .lockup-face {
+      container-type: size;
+    }
+    .tile-face .tile-art-glyph,
+    .tray-tile-face .tile-art-glyph,
+    .lockup-face .tile-art-glyph {
+      font-size: min(50cqw, 50cqh);
+    }
+
     /* Toast */
     .toast {
       position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 40;
@@ -379,6 +407,7 @@
       const STORAGE_KEY = 'ak_mahjong_save_v1';
       const TOTAL_LEVELS = 18;
       const TRAY_CAPACITY = 4;
+      const CLAIM_REWARD_AMOUNT = 2;
 
       const ALL_KINDS = [
         'sunflower', 'tulip', 'hyacinth', 'lily', 'daisy', 'calla', 'rose', 'bird',
@@ -414,7 +443,7 @@
       ];
 
       const defaultState = () => ({
-        screen: 'title', // 'title' | 'playing' | 'victory' | 'gameover'
+        screen: 'title',
         menuOpen: false,
         level: 1,
         iq: 40,
@@ -460,7 +489,6 @@
       let audioCtx = null;
       let ambientNodes = null;
 
-      // DOM refs
       const backdropEl = document.getElementById('backdrop');
       const hudLevelEl = document.getElementById('hud-level');
       const hudIqEl = document.getElementById('hud-iq');
@@ -484,7 +512,6 @@
         toastTimer = setTimeout(() => toastEl.classList.add('hidden'), duration);
       }
 
-      // Ambient rain + gentle chime audio
       function ensureAudio() {
         if (!state.soundOn) return null;
         if (!audioCtx) {
@@ -551,7 +578,6 @@
         renderHud();
       }
 
-      // Backdrop particles
       function initBackdrop() {
         for (let i = 0; i < 28; i++) {
           const streak = document.createElement('div');
@@ -573,7 +599,6 @@
         }
       }
 
-      // Level generator: builds triples so every level is solvable
       function buildLevelTiles(levelNum) {
         const kindCount = Math.min(ALL_KINDS.length, 5 + Math.floor((levelNum - 1) / 2));
         const selectedKinds = ALL_KINDS.slice(0, kindCount);
@@ -583,7 +608,6 @@
           const kind = selectedKinds[g % selectedKinds.length];
           pool.push(kind, kind, kind);
         }
-        // Shuffle pool
         for (let i = pool.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
           [pool[i], pool[j]] = [pool[j], pool[i]];
@@ -603,7 +627,6 @@
             }
           }
         }
-        // Shuffle slots and pick pool.length
         for (let i = slots.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
           [slots[i], slots[j]] = [slots[j], slots[i]];
@@ -621,7 +644,6 @@
         });
       }
 
-      // A tile is blocked if a higher-z tile overlaps it
       function isTileBlocked(tile, allTiles) {
         for (const other of allTiles) {
           if (other.id === tile.id || other.z <= tile.z) continue;
@@ -719,7 +741,6 @@
         checkMatchesAndEndState();
       }
 
-      // Boosters
       function useShuffle() {
         if (state.screen !== 'playing' || state.tiles.length < 2) return;
         if (state.boosters.shuffle <= 0) {
@@ -791,18 +812,18 @@
         adModalLayerEl.innerHTML = `
           <div class="modal-card">
             <h2>Out of ${names[boosterKey]}</h2>
-            <p class="subtitle">Support AK Mahjong or claim +1 ${names[boosterKey]} to keep playing.</p>
-            <a href="${SMART_LINK_AD_URL}" target="_blank" rel="noopener noreferrer" class="btn-emerald" id="ad-sponsor-link">Open Sponsor Link</a>
-            <button type="button" class="btn-primary" id="ad-claim-btn">Claim +1 ${names[boosterKey]}</button>
+            <p class="subtitle">Support AK Mahjong to get +${CLAIM_REWARD_AMOUNT} ${names[boosterKey]} and keep playing.</p>
+            <button type="button" class="btn-primary" id="ad-sponsor-claim-btn">Open Sponsor Link Claim ${CLAIM_REWARD_AMOUNT}</button>
             <button type="button" class="btn-secondary" id="ad-cancel-btn">Cancel</button>
           </div>
         `;
-        document.getElementById('ad-claim-btn').onclick = () => {
-          state.boosters[boosterKey] += 1;
+        document.getElementById('ad-sponsor-claim-btn').onclick = () => {
+          window.open(SMART_LINK_AD_URL, '_blank', 'noopener,noreferrer');
+          state.boosters[boosterKey] += CLAIM_REWARD_AMOUNT;
           saveState();
           adModalLayerEl.classList.add('hidden');
           adModalLayerEl.innerHTML = '';
-          showToast(`+1 ${names[boosterKey]} added`);
+          showToast(`+${CLAIM_REWARD_AMOUNT} ${names[boosterKey]} added`);
           renderAll();
         };
         document.getElementById('ad-cancel-btn').onclick = () => {
@@ -814,8 +835,8 @@
       function renderTileFace(kind) {
         const meta = KIND_META[kind] || { glyph: '🀄', label: kind, color: '#0f172a' };
         return `
-          <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;pointer-events:none;">
-            <span style="font-size:clamp(18px,4vw,26px);color:${meta.color};">${meta.glyph}</span>
+          <div class="tile-art-wrap">
+            <span class="tile-art-glyph" style="color:${meta.color};">${meta.glyph}</span>
           </div>
         `;
       }
@@ -1016,7 +1037,6 @@
         renderModals();
       }
 
-      // Wire static controls
       document.getElementById('btn-back').onclick = () => {
         state.menuOpen = false;
         state.screen = 'title';
