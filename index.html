@@ -66,10 +66,15 @@
       0% { transform: translate3d(0, 14px, 0) scale(0.84); opacity: 0.4; }
       100% { transform: translate3d(0, 0, 0) scale(1); opacity: 1; }
     }
-    @keyframes matchPop {
-      0% { transform: scale(1); opacity: 1; }
-      45% { transform: scale(1.14); opacity: 1; }
-      100% { transform: scale(0.5); opacity: 0; }
+    /* Card shatter / crumble animation when 3 match */
+    @keyframes cardCrumble {
+      0% { transform: scale(1) rotate(0deg); opacity: 1; filter: brightness(1); }
+      35% { transform: scale(1.16) rotate(-3deg); opacity: 1; filter: brightness(1.35); }
+      100% { transform: scale(0.15) rotate(16deg) translateY(-18px); opacity: 0; filter: blur(3px) brightness(1.6); }
+    }
+    @keyframes shardFly {
+      0% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 1; }
+      100% { transform: translate(var(--tx), var(--ty)) rotate(var(--rot)) scale(0.2); opacity: 0; }
     }
     @keyframes hintPulse {
       0%, 100% { box-shadow: 0 0 0 2px rgba(251,191,36,0.95), 0 0 16px rgba(251,191,36,0.55); }
@@ -83,10 +88,11 @@
     }
     .wood-circle-btn {
       pointer-events: auto; width: 42px; height: 42px; border-radius: 9999px;
-      background: linear-gradient(to bottom, #b4652e, #7b3b14);
-      border: 2px solid #d48848; color: #fef3c7; cursor: pointer;
+      background: linear-gradient(to bottom, #bd6b32, #7a3912);
+      border: 2px solid #dc9250; color: #fef3c7; cursor: pointer;
       display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 4px 10px rgba(0,0,0,0.45); transition: transform 150ms, filter 150ms;
+      box-shadow: 0 5px 12px rgba(0,0,0,0.55), inset 0 1px 1px rgba(255,255,255,0.3);
+      transition: transform 150ms, filter 150ms;
     }
     .wood-circle-btn:hover { filter: brightness(1.1); }
     .wood-circle-btn:active { transform: scale(0.94); }
@@ -116,33 +122,48 @@
 
     /* 4-Slot Tray */
     .tray-frame {
-      border-radius: 14px; padding: 5px; border: 3px solid #965328; background: #461c0d;
-      box-shadow: 0 8px 18px rgba(0,0,0,0.5), inset 0 2px 4px rgba(0,0,0,0.6);
+      position: relative;
+      border-radius: 14px; padding: 5px; border: 3px solid #9d5526; background: #461c0d;
+      box-shadow: 0 10px 22px rgba(0,0,0,0.6), inset 0 2px 5px rgba(0,0,0,0.7);
       transition: background 200ms, border-color 200ms;
     }
     .tray-frame.danger { background: #4e2110; border-color: rgba(251,191,36,0.9); }
     .tray-frame.full { background: #561914; border-color: rgba(248,113,113,0.9); }
     .tray-grid {
       display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
-      background: rgba(54,19,7,0.92); border-radius: 9px; padding: 4px;
+      background: rgba(54,19,7,0.94); border-radius: 9px; padding: 4px;
     }
     .tray-slot {
       width: 50px; height: 58px; border-radius: 7px;
-      background: rgba(76,30,15,0.7); border: 1px solid rgba(110,52,27,0.45);
+      background: rgba(76,30,15,0.75); border: 1px solid rgba(110,52,27,0.5);
+      box-shadow: inset 0 2px 5px rgba(0,0,0,0.45);
       display: flex; align-items: center; justify-content: center; position: relative;
     }
     @media (min-width: 640px) { .tray-slot { width: 56px; height: 64px; } }
     .tray-tile { position: relative; width: 100%; height: 100%; border-radius: 7px; animation: trayEnter 160ms cubic-bezier(0.16,1,0.3,1) forwards; }
-    .tray-tile.matching { animation: matchPop 200ms cubic-bezier(0.16,1,0.3,1) forwards; }
-    .tray-tile-base { position: absolute; inset: 0; border-radius: 7px; transform: translateY(2.5px); background: #1c8d3e; }
+    .tray-tile.matching { animation: cardCrumble 260ms cubic-bezier(0.22,1,0.36,1) forwards; }
+    .tray-tile-base {
+      position: absolute; inset: 0; border-radius: 7px; transform: translateY(3px);
+      background: linear-gradient(to bottom, #22a348, #146c2e);
+      box-shadow: 0 3px 6px rgba(0,0,0,0.5);
+    }
     .tray-tile-face {
-      position: relative; width: 100%; height: 100%; border-radius: 7px; padding: 4px;
-      background: #f8faf7; border: 1px solid #fff;
+      position: relative; width: 100%; height: 100%; border-radius: 7px; padding: 3px;
+      background: linear-gradient(165deg, #ffffff 0%, #f5f8f5 65%, #e6ece7 100%);
+      border: 1px solid #ffffff;
+      box-shadow: inset 0 1px 2px rgba(255,255,255,0.95), inset 0 -2px 3px rgba(15,23,42,0.08);
       display: flex; align-items: center; justify-content: center;
       container-type: size;
     }
     .tray-tile.matching .tray-tile-face {
-      background: #fffbeb; border-color: #fcd34d; box-shadow: 0 0 12px rgba(251,191,36,0.75);
+      background: #fffbeb; border-color: #fde047; box-shadow: 0 0 16px rgba(251,191,36,0.9);
+    }
+
+    /* Crumble shards */
+    .crumble-shard {
+      position: fixed; width: 9px; height: 9px; border-radius: 2px;
+      pointer-events: none; z-index: 55;
+      animation: shardFly 420ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
     /* Board */
@@ -153,32 +174,46 @@
     .board-stage { position: relative; }
     .tile-btn {
       position: absolute; padding: 0; border: none; background: transparent;
-      border-radius: 9px; transition: transform 150ms cubic-bezier(0.16,1,0.3,1);
+      border-radius: 10px; transition: transform 140ms cubic-bezier(0.16,1,0.3,1);
     }
     .tile-btn.free { cursor: pointer; }
-    .tile-btn.free:hover { transform: translateY(-2px); }
+    .tile-btn.free:hover { transform: translateY(-2.5px); }
     .tile-btn.free:active { transform: translateY(2px); }
     .tile-btn.blocked { cursor: default; }
+
+    /* Realistic 3D Mahjong Tile Depth */
     .tile-base {
-      position: absolute; inset: 0; border-radius: 9px; transform: translate(2px, 4px);
-      background: #1c8d3e; box-shadow: 0 5px 10px rgba(0,0,0,0.55);
+      position: absolute; inset: 0; border-radius: 10px; transform: translate(2.5px, 5px);
+      background: linear-gradient(to bottom, #23a84b, #146a2d);
+      box-shadow: 0 7px 14px rgba(0,0,0,0.62), 0 2px 4px rgba(0,0,0,0.45);
     }
-    .tile-btn.blocked .tile-base { background: #125529; box-shadow: 0 3px 6px rgba(0,0,0,0.55); }
+    .tile-btn.blocked .tile-base {
+      background: linear-gradient(to bottom, #166b32, #0d451e);
+      box-shadow: 0 4px 8px rgba(0,0,0,0.6);
+    }
     .tile-bevel {
-      position: absolute; inset: 0; border-radius: 9px; transform: translate(0.5px, 1.5px);
-      background: #dce2dd;
+      position: absolute; inset: 0; border-radius: 10px; transform: translate(1px, 2.2px);
+      background: linear-gradient(to bottom, #eef3ef, #cbd5ce);
     }
-    .tile-btn.blocked .tile-bevel { background: #949b97; }
+    .tile-btn.blocked .tile-bevel {
+      background: linear-gradient(to bottom, #a4aea7, #7d8780);
+    }
     .tile-face {
-      position: relative; width: 100%; height: 100%; border-radius: 9px;
-      background: #f8faf7; border: 1px solid #fff; padding: 4px;
+      position: relative; width: 100%; height: 100%; border-radius: 10px;
+      background: linear-gradient(160deg, #ffffff 0%, #f7faf7 58%, #e4ebe5 100%);
+      border: 1.5px solid #ffffff;
+      box-shadow: inset 0 1.5px 2px rgba(255,255,255,0.95), inset 0 -2px 4px rgba(15,23,42,0.1);
+      padding: 3px;
       display: flex; align-items: center; justify-content: center; overflow: hidden;
       container-type: size;
     }
     .lockup-face { container-type: size; }
-    .tile-btn.free:hover .tile-face { background: #fff; }
+    .tile-btn.free:hover .tile-face {
+      background: linear-gradient(160deg, #ffffff 0%, #ffffff 70%, #eef4ef 100%);
+    }
     .tile-btn.blocked .tile-face {
-      background: #aeb6b0; border-color: #88928c; filter: brightness(0.74);
+      background: linear-gradient(160deg, #b8c2ba 0%, #9ca79f 100%);
+      border-color: #939e96; filter: brightness(0.76);
     }
     .tile-btn.hinted .tile-face {
       border-color: #fbbf24; animation: hintPulse 1.1s ease-in-out infinite;
@@ -191,6 +226,7 @@
     .tile-art-wrap {
       width: 84%; height: 84%; display: flex; align-items: center; justify-content: center;
       line-height: 1; pointer-events: none;
+      filter: drop-shadow(0 1px 1px rgba(0,0,0,0.12));
     }
     .tile-art-svg { width: 100%; height: 100%; display: block; }
     .tile-cjk-char {
@@ -208,20 +244,19 @@
       box-shadow: 0 8px 20px rgba(0,0,0,0.45);
     }
 
-    /* Banner Ad Slot (320x50) */
-    .banner-ad-wrap {
-      position: relative; z-index: 20;
-      width: 320px; height: 50px; margin: 2px auto 4px;
+    /* Banner Ad inside Options Sidebar (320x50) */
+    .sidebar-banner-wrap {
+      width: 320px; max-width: 100%; height: 50px; margin: 2px auto;
       border-radius: 8px; overflow: hidden;
-      background: rgba(2, 44, 34, 0.55);
-      border: 1px solid rgba(52, 211, 153, 0.22);
+      background: rgba(120, 53, 15, 0.14);
+      border: 1px solid rgba(156, 82, 33, 0.35);
       display: flex; align-items: center; justify-content: center;
     }
-    .banner-ad-wrap.ad-hidden { display: none; }
+    .sidebar-banner-wrap.ad-hidden { display: none; }
 
     /* Bottom Booster Bar */
     footer {
-      position: relative; z-index: 20; padding: 2px 16px 12px;
+      position: relative; z-index: 20; padding: 4px 16px 12px;
       display: flex; align-items: center; justify-content: center; gap: 28px;
       transition: opacity 200ms;
     }
@@ -230,10 +265,11 @@
     .booster-col { display: flex; flex-direction: column; align-items: center; gap: 3px; }
     .booster-btn {
       position: relative; width: 56px; height: 56px; border-radius: 9999px;
-      border: 3px solid #c97b36; color: #fde68a; cursor: pointer;
-      background: linear-gradient(to bottom, #6c3416, #461d09);
+      border: 3px solid #d4833b; color: #fde68a; cursor: pointer;
+      background: linear-gradient(to bottom, #7a3b18, #481d08);
       display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 6px 14px rgba(0,0,0,0.45); transition: transform 150ms;
+      box-shadow: 0 7px 15px rgba(0,0,0,0.55), inset 0 1px 2px rgba(255,220,170,0.28);
+      transition: transform 150ms;
     }
     @media (min-width: 640px) { .booster-btn { width: 62px; height: 62px; } }
     .booster-btn:hover:not(:disabled) { transform: scale(1.06); }
@@ -242,7 +278,7 @@
       position: absolute; top: -4px; right: -4px; min-width: 22px; height: 22px;
       padding: 0 5px; border-radius: 9999px;
       background: linear-gradient(to bottom, #ef4444, #b91c1c);
-      border: 1.5px solid rgba(253,230,138,0.8); color: #fff;
+      border: 1.5px solid rgba(253,230,138,0.85); color: #fff;
       font-family: var(--font-mono); font-size: 11px; font-weight: 700;
       display: flex; align-items: center; justify-content: center;
       box-shadow: 0 2px 6px rgba(0,0,0,0.45);
@@ -271,13 +307,12 @@
     .modal-backdrop.title-mode { background: transparent; }
     .modal-backdrop.ad-mode { z-index: 60; background: rgba(0,0,0,0.74); }
 
-    /* Options Drawer styled like reference screenshot */
     .options-drawer {
       width: min(92vw, 390px); height: 100dvh; overflow-y: auto;
       background: linear-gradient(to bottom, #fdf3d7, #f5e2b3);
       color: #4a2511; border-left: 3px solid #9c5221;
       box-shadow: -12px 0 36px rgba(0,0,0,0.65);
-      padding: 16px 16px 24px; display: flex; flex-direction: column; gap: 12px;
+      padding: 16px 16px 24px; display: flex; flex-direction: column; gap: 11px;
     }
     .options-header {
       position: relative; display: flex; align-items: center; justify-content: center;
@@ -322,12 +357,12 @@
     }
     .opt-row-card {
       background: rgba(255,255,255,0.62); border: 1.5px solid rgba(156,82,33,0.2);
-      border-radius: 12px; padding: 10px 12px;
+      border-radius: 12px; padding: 9px 12px;
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
     }
     .opt-row-left {
       display: flex; align-items: center; gap: 10px;
-      font-weight: 700; font-size: 15px; color: #4a2511;
+      font-weight: 700; font-size: 14.5px; color: #4a2511;
     }
     .opt-badge-btn {
       padding: 5px 12px; border-radius: 9999px; border: 1.5px solid #d97706;
@@ -446,9 +481,6 @@
         <div class="toast hidden" id="toast"></div>
       </div>
     </main>
-
-    <!-- 320x50 Banner Ad Slot -->
-    <div class="banner-ad-wrap" id="banner-ad-slot"></div>
 
     <!-- Reference-style Booster Bar -->
     <footer id="booster-footer" class="hidden-bar">
@@ -591,21 +623,13 @@
       const boardContainerEl = document.getElementById('board-container');
       const boardStageEl = document.getElementById('board-stage');
       const toastEl = document.getElementById('toast');
-      const bannerAdSlotEl = document.getElementById('banner-ad-slot');
       const boosterFooterEl = document.getElementById('booster-footer');
       const modalLayerEl = document.getElementById('modal-layer');
       const adModalLayerEl = document.getElementById('ad-modal-layer');
 
-      // Inject 320x50 Banner Ad
-      function mountBannerAd() {
-        if (state.options.noAds) {
-          bannerAdSlotEl.classList.add('ad-hidden');
-          bannerAdSlotEl.innerHTML = '';
-          return;
-        }
-        bannerAdSlotEl.classList.remove('ad-hidden');
-        if (bannerAdSlotEl.dataset.loaded === '1') return;
-
+      // Mount 320x50 Banner Ad only inside Sidebar when opened
+      function mountSidebarBannerAd(container) {
+        if (!container || state.options.noAds) return;
         window.atOptions = {
           key: BANNER_KEY,
           format: 'iframe',
@@ -616,8 +640,7 @@
         const s = document.createElement('script');
         s.setAttribute('data-cfasync', 'false');
         s.src = BANNER_SRC;
-        bannerAdSlotEl.appendChild(s);
-        bannerAdSlotEl.dataset.loaded = '1';
+        container.appendChild(s);
       }
 
       function showToast(msg, duration = 1800) {
@@ -735,6 +758,65 @@
         osc.stop(ctx.currentTime + dur);
       }
 
+      // Crumble / shatter sound effect when 3 cards match
+      function playCrumbleSound() {
+        if (!state.options.sfx) return;
+        const ctx = ensureAudio();
+        if (!ctx) return;
+
+        // Crisp crumble noise burst
+        const len = Math.floor(ctx.sampleRate * 0.22);
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.5);
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = buf;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'highpass';
+        filter.frequency.setValueAtTime(1400, ctx.currentTime);
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.14, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.22);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        noise.start();
+
+        // Bright chime pop
+        playTone(880, 0.14, 'triangle', 0.09);
+        setTimeout(() => playTone(1174.66, 0.16, 'sine', 0.07), 55);
+      }
+
+      // Spawn small crumbling card shards around matched tray tiles
+      function spawnCrumbleShards() {
+        const trayTiles = trayGridEl.querySelectorAll('.tray-tile.matching');
+        const colors = ['#ffffff', '#22a348', '#fbbf24', '#f472b6', '#e4ebe5'];
+        trayTiles.forEach((el) => {
+          const r = el.getBoundingClientRect();
+          const cx = r.left + r.width / 2;
+          const cy = r.top + r.height / 2;
+          for (let i = 0; i < 8; i++) {
+            const shard = document.createElement('div');
+            shard.className = 'crumble-shard';
+            const angle = (Math.PI * 2 * i) / 8 + (Math.random() - 0.5) * 0.4;
+            const dist = 24 + Math.random() * 28;
+            shard.style.left = `${cx - 4.5}px`;
+            shard.style.top = `${cy - 4.5}px`;
+            shard.style.background = colors[i % colors.length];
+            shard.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+            shard.style.setProperty('--ty', `${Math.sin(angle) * dist - 10}px`);
+            shard.style.setProperty('--rot', `${(Math.random() - 0.5) * 260}deg`);
+            document.body.appendChild(shard);
+            setTimeout(() => shard.remove(), 440);
+          }
+        });
+      }
+
       function toggleSound() {
         state.soundOn = !state.soundOn;
         if (!state.soundOn) stopAmbientAudio();
@@ -840,11 +922,12 @@
 
         if (matchedKinds.length > 0) {
           state.matchingKinds = matchedKinds;
-          vibrate(20);
-          playTone(784, 0.16, 'triangle', 0.09);
+          vibrate(24);
+          playCrumbleSound();
           state.iq += 2 * matchedKinds.length;
           saveState();
           renderAll();
+          spawnCrumbleShards();
 
           setTimeout(() => {
             state.tray = state.tray.filter((t) => !matchedKinds.includes(t.kind));
@@ -861,7 +944,7 @@
               playTone(220, 0.28, 'sawtooth', 0.06);
             }
             renderAll();
-          }, 210);
+          }, 260);
           return;
         }
 
@@ -1133,7 +1216,6 @@
         btnSoundEl.classList.toggle('muted', !state.soundOn);
         iconSoundOn.classList.toggle('hidden', !state.soundOn);
         iconSoundOff.classList.toggle('hidden', state.soundOn);
-        mountBannerAd();
       }
 
       function renderTray() {
@@ -1213,7 +1295,6 @@
         boosterFooterEl.classList.toggle('hidden-bar', !isPlaying);
         playAreaEl.classList.toggle('dimmed', !isPlaying);
 
-        // Shuffle badge: locked before Lv.6
         const shuffleBadge = document.getElementById('badge-shuffle');
         const shuffleLvLabel = document.getElementById('label-shuffle-lv');
         if (state.level < SHUFFLE_UNLOCK_LEVEL) {
@@ -1226,12 +1307,10 @@
           shuffleLvLabel.textContent = 'Shuffle';
         }
 
-        // Hint badge
         const hintBadge = document.getElementById('badge-hint');
         hintBadge.textContent = state.boosters.hint > 0 ? String(state.boosters.hint) : '+';
         hintBadge.className = `booster-badge ${state.boosters.hint <= 0 ? 'plus' : ''}`;
 
-        // Undo badge
         const undoBadge = document.getElementById('badge-undo');
         undoBadge.textContent = state.boosters.undo > 0 ? String(state.boosters.undo) : '+';
         undoBadge.className = `booster-badge ${state.boosters.undo <= 0 ? 'plus' : ''}`;
@@ -1253,9 +1332,9 @@
           const subpanelHtml = state.activeOptionTab === 'theme'
             ? `<div class="opt-subpanel"><strong>Theme:</strong> ${state.options.theme.toUpperCase()} — Tap arrow again to cycle Forest / Jade / Midnight.</div>`
             : state.activeOptionTab === 'how'
-            ? `<div class="opt-subpanel"><strong>How to Play:</strong> Tap uncovered tiles to send them to the 4-slot tray. Match 3 identical tiles to clear them!</div>`
+            ? `<div class="opt-subpanel"><strong>How to Play:</strong> Tap uncovered tiles to send them to the 4-slot tray. Match 3 identical tiles to crumble them!</div>`
             : state.activeOptionTab === 'noads'
-            ? `<div class="opt-subpanel"><strong>No Ads:</strong> Banner visibility toggled (${state.options.noAds ? 'Hidden' : 'Active'}).</div>`
+            ? `<div class="opt-subpanel"><strong>No Ads:</strong> Sidebar banner ${state.options.noAds ? 'Hidden' : 'Active'}.</div>`
             : '';
 
           modalLayerEl.innerHTML = `
@@ -1311,12 +1390,16 @@
 
               ${subpanelHtml}
 
+              <div class="sidebar-banner-wrap ${state.options.noAds ? 'ad-hidden' : ''}" id="sidebar-banner-ad"></div>
+
               <div class="opt-row-card">
                 <div class="opt-row-left"><span>↺</span><span>Restart</span></div>
                 <button type="button" class="opt-restart-btn" id="btn-opt-restart">Restart</button>
               </div>
             </aside>
           `;
+
+          mountSidebarBannerAd(document.getElementById('sidebar-banner-ad'));
 
           modalLayerEl.onclick = (e) => {
             if (e.target === modalLayerEl) {
