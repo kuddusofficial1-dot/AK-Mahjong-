@@ -7,12 +7,13 @@
   <meta name="description" content="AK Mahjong - Nocturnal layered mahjong tile-matching puzzle game with night rain and cricket ambience." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Serif+SC:wght@700;900&family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
       --font-display: 'Outfit', system-ui, -apple-system, sans-serif;
       --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
       --font-mono: 'JetBrains Mono', monospace;
+      --font-cjk: 'Noto Serif SC', 'PingFang SC', 'Microsoft YaHei', serif;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
@@ -167,6 +168,10 @@
       position: relative; width: 100%; height: 100%; border-radius: 9px;
       background: #f8faf7; border: 1px solid #fff; padding: 4px;
       display: flex; align-items: center; justify-content: center; overflow: hidden;
+      container-type: size;
+    }
+    .tray-tile-face, .lockup-face {
+      container-type: size;
     }
     .tile-btn.free:hover .tile-face { background: #fff; }
     .tile-btn.blocked .tile-face {
@@ -179,7 +184,7 @@
       position: absolute; inset: 0; background: rgba(2,44,34,0.25); pointer-events: none;
     }
 
-    /* Full-button SVG / Symbol fill (~84% of tile button) */
+    /* Full-button SVG & Chinese Character fill (~84% of tile button) */
     .tile-art-wrap {
       width: 84%;
       height: 84%;
@@ -193,6 +198,17 @@
       width: 100%;
       height: 100%;
       display: block;
+    }
+    .tile-cjk-char {
+      font-family: var(--font-cjk);
+      font-weight: 900;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      font-size: min(76cqw, 76cqh);
     }
 
     /* Toast */
@@ -416,9 +432,9 @@
         bamboo4: 'Bamboo 4',
         dots2: 'Dots 2',
         dots4: 'Dots 4',
-        num1: 'One',
-        num3: 'Three',
-        num8: 'Eight'
+        num1: 'Chinese One (一)',
+        num3: 'Chinese Three (三)',
+        num8: 'Chinese Eight (八)'
       };
 
       const LEVEL_NAMES = [
@@ -866,9 +882,15 @@
         };
       }
 
-      // Full-button SVG artwork for flowers, bird, bamboo, dots & numerals
-      function getKindSvg(kind) {
+      // Full-button artwork for flowers, bird, bamboo, dots & Chinese numerals (一, 三, 八)
+      function getKindArt(kind) {
         switch (kind) {
+          case 'num1':
+            return `<span class="tile-cjk-char" style="color:#0f172a;">一</span>`;
+          case 'num3':
+            return `<span class="tile-cjk-char" style="color:#1e3a8a;">三</span>`;
+          case 'num8':
+            return `<span class="tile-cjk-char" style="color:#991b1b;">八</span>`;
           case 'sunflower':
             return `<svg class="tile-art-svg" viewBox="0 0 64 64">
               <path d="M32 38 V58" stroke="#15803d" stroke-width="4" stroke-linecap="round"/>
@@ -1002,21 +1024,6 @@
               <circle cx="19" cy="45" r="8.5" fill="#2563eb" stroke="#1e3a8a" stroke-width="2"/>
               <circle cx="45" cy="45" r="8.5" fill="#d97706" stroke="#78350f" stroke-width="2"/>
             </svg>`;
-          case 'num1':
-            return `<svg class="tile-art-svg" viewBox="0 0 64 64">
-              <line x1="10" y1="32" x2="54" y2="32" stroke="#0f172a" stroke-width="7.5" stroke-linecap="round"/>
-            </svg>`;
-          case 'num3':
-            return `<svg class="tile-art-svg" viewBox="0 0 64 64">
-              <line x1="14" y1="15" x2="50" y2="15" stroke="#1e3a8a" stroke-width="6.5" stroke-linecap="round"/>
-              <line x1="18" y1="32" x2="46" y2="32" stroke="#1e3a8a" stroke-width="6.5" stroke-linecap="round"/>
-              <line x1="11" y1="49" x2="53" y2="49" stroke="#1e3a8a" stroke-width="6.5" stroke-linecap="round"/>
-            </svg>`;
-          case 'num8':
-            return `<svg class="tile-art-svg" viewBox="0 0 64 64">
-              <path d="M32 14 C27 32 19 44 11 50" fill="none" stroke="#991b1b" stroke-width="6.5" stroke-linecap="round"/>
-              <path d="M32 14 C37 32 45 44 53 50" fill="none" stroke="#991b1b" stroke-width="6.5" stroke-linecap="round"/>
-            </svg>`;
           default:
             return `<svg class="tile-art-svg" viewBox="0 0 64 64">
               <circle cx="32" cy="32" r="20" fill="#16a34a"/>
@@ -1025,7 +1032,7 @@
       }
 
       function renderTileFace(kind) {
-        return `<div class="tile-art-wrap">${getKindSvg(kind)}</div>`;
+        return `<div class="tile-art-wrap">${getKindArt(kind)}</div>`;
       }
 
       function renderHud() {
@@ -1160,7 +1167,7 @@
           modalLayerEl.innerHTML = `
             <div class="title-wrap">
               <div class="title-lockup">
-                <div class="lockup-tile left"><div class="lockup-face">${renderTileFace('bamboo1')}</div></div>
+                <div class="lockup-tile left"><div class="lockup-face">${renderTileFace('num3')}</div></div>
                 <div class="lockup-tile center"><div class="lockup-face">${renderTileFace('sunflower')}</div></div>
                 <div class="lockup-tile right"><div class="lockup-face">${renderTileFace('lily')}</div></div>
               </div>
