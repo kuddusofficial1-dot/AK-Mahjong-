@@ -66,15 +66,19 @@
       0% { transform: translate3d(0, 14px, 0) scale(0.84); opacity: 0.4; }
       100% { transform: translate3d(0, 0, 0) scale(1); opacity: 1; }
     }
-    /* Card shatter / crumble animation when 3 match */
-    @keyframes cardCrumble {
-      0% { transform: scale(1) rotate(0deg); opacity: 1; filter: brightness(1); }
-      35% { transform: scale(1.16) rotate(-3deg); opacity: 1; filter: brightness(1.35); }
-      100% { transform: scale(0.15) rotate(16deg) translateY(-18px); opacity: 0; filter: blur(3px) brightness(1.6); }
+    /* Card scatter outward animation when 3 match */
+    @keyframes cardScatterOut {
+      0% { transform: translate(0, 0) scale(1) rotate(0deg); opacity: 1; filter: brightness(1); }
+      35% { transform: translate(0, -6px) scale(1.15) rotate(0deg); opacity: 1; filter: brightness(1.3); }
+      100% {
+        transform: translate(var(--sx, 0px), var(--sy, -36px)) scale(0.35) rotate(var(--srot, 24deg));
+        opacity: 0;
+        filter: brightness(1.55);
+      }
     }
-    @keyframes shardFly {
-      0% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 1; }
-      100% { transform: translate(var(--tx), var(--ty)) rotate(var(--rot)) scale(0.2); opacity: 0; }
+    @keyframes scatterSpark {
+      0% { transform: translate(0, 0) scale(1); opacity: 1; }
+      100% { transform: translate(var(--tx), var(--ty)) scale(0.15); opacity: 0; }
     }
     @keyframes hintPulse {
       0%, 100% { box-shadow: 0 0 0 2px rgba(251,191,36,0.95), 0 0 16px rgba(251,191,36,0.55); }
@@ -120,7 +124,7 @@
     }
     main.dimmed { opacity: 0.25; pointer-events: none; }
 
-    /* 4-Slot Tray */
+    /* 6-Slot Tray */
     .tray-frame {
       position: relative;
       border-radius: 14px; padding: 5px; border: 3px solid #9d5526; background: #461c0d;
@@ -130,18 +134,29 @@
     .tray-frame.danger { background: #4e2110; border-color: rgba(251,191,36,0.9); }
     .tray-frame.full { background: #561914; border-color: rgba(248,113,113,0.9); }
     .tray-grid {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+      display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px;
       background: rgba(54,19,7,0.94); border-radius: 9px; padding: 4px;
     }
     .tray-slot {
-      width: 50px; height: 58px; border-radius: 7px;
+      width: 44px; height: 54px; border-radius: 7px;
       background: rgba(76,30,15,0.75); border: 1px solid rgba(110,52,27,0.5);
       box-shadow: inset 0 2px 5px rgba(0,0,0,0.45);
       display: flex; align-items: center; justify-content: center; position: relative;
     }
-    @media (min-width: 640px) { .tray-slot { width: 56px; height: 64px; } }
+    @media (min-width: 640px) { .tray-slot { width: 52px; height: 62px; } }
     .tray-tile { position: relative; width: 100%; height: 100%; border-radius: 7px; animation: trayEnter 160ms cubic-bezier(0.16,1,0.3,1) forwards; }
-    .tray-tile.matching { animation: cardCrumble 260ms cubic-bezier(0.22,1,0.36,1) forwards; }
+    .tray-tile.matching {
+      animation: cardScatterOut 320ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .tray-tile.matching.scatter-left {
+      --sx: -46px; --sy: -32px; --srot: -28deg;
+    }
+    .tray-tile.matching.scatter-mid {
+      --sx: 0px; --sy: -48px; --srot: 10deg;
+    }
+    .tray-tile.matching.scatter-right {
+      --sx: 46px; --sy: -32px; --srot: 28deg;
+    }
     .tray-tile-base {
       position: absolute; inset: 0; border-radius: 7px; transform: translateY(3px);
       background: linear-gradient(to bottom, #22a348, #146c2e);
@@ -156,14 +171,14 @@
       container-type: size;
     }
     .tray-tile.matching .tray-tile-face {
-      background: #fffbeb; border-color: #fde047; box-shadow: 0 0 16px rgba(251,191,36,0.9);
+      background: #fffbeb; border-color: #fde047; box-shadow: 0 0 18px rgba(251,191,36,0.95);
     }
 
-    /* Crumble shards */
-    .crumble-shard {
-      position: fixed; width: 9px; height: 9px; border-radius: 2px;
+    /* Scatter sparks */
+    .scatter-spark {
+      position: fixed; width: 8px; height: 8px; border-radius: 9999px;
       pointer-events: none; z-index: 55;
-      animation: shardFly 420ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      animation: scatterSpark 450ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
     /* Board */
@@ -252,7 +267,6 @@
       border: 1px solid rgba(156, 82, 33, 0.35);
       display: flex; align-items: center; justify-content: center;
     }
-    .sidebar-banner-wrap.ad-hidden { display: none; }
 
     /* Bottom Booster Bar */
     footer {
@@ -519,9 +533,9 @@
       const SMART_LINK_AD_URL = 'https://araplhn.org/4/62fa04ef24670b0dfe0bc63997f58c30';
       const BANNER_KEY = 'a1627e0378e13404a309ed0b58c4c31d';
       const BANNER_SRC = 'https://bauval.org/22/a1627e0378e13404a309ed0b58c4c31d';
-      const STORAGE_KEY = 'ak_mahjong_save_v1';
+      const STORAGE_KEY = 'ak_mahjong_save_v6_tray';
       const TOTAL_LEVELS = 18;
-      const TRAY_CAPACITY = 4;
+      const TRAY_CAPACITY = 6;
       const CLAIM_REWARD_AMOUNT = 2;
       const SHUFFLE_UNLOCK_LEVEL = 6;
 
@@ -565,8 +579,7 @@
           vibration: true,
           autoComplete: true,
           cleanMode: 'Choice',
-          theme: 'forest',
-          noAds: false
+          theme: 'forest'
         },
         tiles: [],
         tray: [],
@@ -580,6 +593,7 @@
           const raw = localStorage.getItem(STORAGE_KEY);
           if (!raw) return defaultState();
           const parsed = JSON.parse(raw);
+          const { noAds, ...cleanOpts } = parsed.options || {};
           return {
             ...defaultState(),
             ...parsed,
@@ -587,7 +601,7 @@
             menuOpen: false,
             activeOptionTab: null,
             boosters: { ...defaultState().boosters, ...(parsed.boosters || {}) },
-            options: { ...defaultState().options, ...(parsed.options || {}) }
+            options: { ...defaultState().options, ...cleanOpts }
           };
         } catch {
           return defaultState();
@@ -627,9 +641,8 @@
       const modalLayerEl = document.getElementById('modal-layer');
       const adModalLayerEl = document.getElementById('ad-modal-layer');
 
-      // Mount 320x50 Banner Ad only inside Sidebar when opened
       function mountSidebarBannerAd(container) {
-        if (!container || state.options.noAds) return;
+        if (!container) return;
         window.atOptions = {
           key: BANNER_KEY,
           format: 'iframe',
@@ -660,17 +673,17 @@
       function triggerCricketChirp(ctx, dest) {
         if (!state.soundOn || !state.options.ambience || !ctx || ctx.state !== 'running') return;
         const now = ctx.currentTime;
-        for (let i = 0; i < 3; i++) {
-          const start = now + i * 0.065;
-          const dur = 0.042;
+        for (let i = 0; i < 4; i++) {
+          const start = now + i * 0.058;
+          const dur = 0.038;
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
           osc.type = 'sine';
-          osc.frequency.setValueAtTime(4150 + Math.random() * 250, start);
-          osc.frequency.exponentialRampToValueAtTime(4450, start + dur);
+          osc.frequency.setValueAtTime(4300 + Math.random() * 280, start);
+          osc.frequency.exponentialRampToValueAtTime(4650, start + dur);
 
           gain.gain.setValueAtTime(0.0001, start);
-          gain.gain.linearRampToValueAtTime(0.015, start + 0.008);
+          gain.gain.linearRampToValueAtTime(0.018, start + 0.007);
           gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
 
           osc.connect(gain);
@@ -702,11 +715,11 @@
 
           const filter = audioCtx.createBiquadFilter();
           filter.type = 'bandpass';
-          filter.frequency.value = 1150;
-          filter.Q.value = 0.7;
+          filter.frequency.value = 1220;
+          filter.Q.value = 0.65;
 
           const rainGain = audioCtx.createGain();
-          rainGain.gain.value = state.options.ambience ? 0.025 : 0.0001;
+          rainGain.gain.value = state.options.ambience ? 0.028 : 0.0001;
 
           const cricketBus = audioCtx.createGain();
           cricketBus.gain.value = state.options.ambience ? 1 : 0.0001;
@@ -720,15 +733,15 @@
           const cricketTimer = setInterval(() => {
             if (state.soundOn && state.options.ambience && audioCtx && audioCtx.state === 'running') {
               triggerCricketChirp(audioCtx, cricketBus);
-              if (Math.random() > 0.45) {
-                setTimeout(() => triggerCricketChirp(audioCtx, cricketBus), 140);
+              if (Math.random() > 0.4) {
+                setTimeout(() => triggerCricketChirp(audioCtx, cricketBus), 130);
               }
             }
-          }, 1650);
+          }, 1550);
 
           ambientNodes = { whiteNoise, rainGain, cricketBus, cricketTimer };
         } else {
-          ambientNodes.rainGain.gain.value = state.options.ambience ? 0.025 : 0.0001;
+          ambientNodes.rainGain.gain.value = state.options.ambience ? 0.028 : 0.0001;
           ambientNodes.cricketBus.gain.value = state.options.ambience ? 1 : 0.0001;
         }
         return audioCtx;
@@ -742,7 +755,67 @@
         }
       }
 
-      function playTone(freq = 520, dur = 0.12, type = 'sine', vol = 0.08) {
+      // Updated tile tap sound (marimba/woodblock pluck)
+      function playTapSound(layerZ = 0) {
+        if (!state.options.sfx) return;
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const baseFreq = 460 + layerZ * 65;
+
+        const osc = ctx.createOscillator();
+        const overtone = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(baseFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.18, now + 0.045);
+
+        overtone.type = 'sine';
+        overtone.frequency.setValueAtTime(baseFreq * 2, now);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.09, now + 0.006);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+
+        osc.connect(gain);
+        overtone.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(now);
+        overtone.start(now);
+        osc.stop(now + 0.12);
+        overtone.stop(now + 0.12);
+      }
+
+      // Updated 3-card scatter match sound (airy wind-chime sweep + burst)
+      function playScatterMatchSound() {
+        if (!state.options.sfx) return;
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        const notes = [659.25, 880, 1174.66, 1567.98];
+        notes.forEach((freq, idx) => {
+          const t = now + idx * 0.036;
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, t);
+          osc.frequency.exponentialRampToValueAtTime(freq * 1.12, t + 0.16);
+
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(0.08, t + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.19);
+        });
+      }
+
+      function playSimpleTone(freq = 520, dur = 0.12, type = 'sine', vol = 0.08) {
         if (!state.options.sfx) return;
         const ctx = ensureAudio();
         if (!ctx) return;
@@ -758,61 +831,25 @@
         osc.stop(ctx.currentTime + dur);
       }
 
-      // Crumble / shatter sound effect when 3 cards match
-      function playCrumbleSound() {
-        if (!state.options.sfx) return;
-        const ctx = ensureAudio();
-        if (!ctx) return;
-
-        // Crisp crumble noise burst
-        const len = Math.floor(ctx.sampleRate * 0.22);
-        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-        const data = buf.getChannelData(0);
-        for (let i = 0; i < len; i++) {
-          data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.5);
-        }
-        const noise = ctx.createBufferSource();
-        noise.buffer = buf;
-
-        const filter = ctx.createBiquadFilter();
-        filter.type = 'highpass';
-        filter.frequency.setValueAtTime(1400, ctx.currentTime);
-
-        const gain = ctx.createGain();
-        gain.gain.setValueAtTime(0.14, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.22);
-
-        noise.connect(filter);
-        filter.connect(gain);
-        gain.connect(ctx.destination);
-        noise.start();
-
-        // Bright chime pop
-        playTone(880, 0.14, 'triangle', 0.09);
-        setTimeout(() => playTone(1174.66, 0.16, 'sine', 0.07), 55);
-      }
-
-      // Spawn small crumbling card shards around matched tray tiles
-      function spawnCrumbleShards() {
+      function spawnScatterSparks() {
         const trayTiles = trayGridEl.querySelectorAll('.tray-tile.matching');
-        const colors = ['#ffffff', '#22a348', '#fbbf24', '#f472b6', '#e4ebe5'];
+        const colors = ['#fde047', '#34d399', '#f472b6', '#38bdf8', '#ffffff'];
         trayTiles.forEach((el) => {
           const r = el.getBoundingClientRect();
           const cx = r.left + r.width / 2;
           const cy = r.top + r.height / 2;
-          for (let i = 0; i < 8; i++) {
-            const shard = document.createElement('div');
-            shard.className = 'crumble-shard';
-            const angle = (Math.PI * 2 * i) / 8 + (Math.random() - 0.5) * 0.4;
-            const dist = 24 + Math.random() * 28;
-            shard.style.left = `${cx - 4.5}px`;
-            shard.style.top = `${cy - 4.5}px`;
-            shard.style.background = colors[i % colors.length];
-            shard.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
-            shard.style.setProperty('--ty', `${Math.sin(angle) * dist - 10}px`);
-            shard.style.setProperty('--rot', `${(Math.random() - 0.5) * 260}deg`);
-            document.body.appendChild(shard);
-            setTimeout(() => shard.remove(), 440);
+          for (let i = 0; i < 10; i++) {
+            const spark = document.createElement('div');
+            spark.className = 'scatter-spark';
+            const angle = (Math.PI * 2 * i) / 10 + (Math.random() - 0.5) * 0.35;
+            const dist = 28 + Math.random() * 34;
+            spark.style.left = `${cx - 4}px`;
+            spark.style.top = `${cy - 4}px`;
+            spark.style.background = colors[i % colors.length];
+            spark.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+            spark.style.setProperty('--ty', `${Math.sin(angle) * dist - 14}px`);
+            document.body.appendChild(spark);
+            setTimeout(() => spark.remove(), 460);
           }
         });
       }
@@ -822,7 +859,7 @@
         if (!state.soundOn) stopAmbientAudio();
         else {
           ensureAudio();
-          playTone(660, 0.1, 'sine', 0.06);
+          playSimpleTone(660, 0.1, 'sine', 0.06);
         }
         saveState();
         renderHud();
@@ -852,7 +889,7 @@
       function buildLevelTiles(levelNum) {
         const kindCount = Math.min(ALL_KINDS.length, 6 + Math.floor((levelNum - 1) * 0.8));
         const selectedKinds = ALL_KINDS.slice(0, kindCount);
-        const tripleGroups = Math.min(15, 6 + Math.floor(levelNum * 0.7));
+        const tripleGroups = Math.min(18, 8 + Math.floor(levelNum * 0.8));
         const pool = [];
         for (let g = 0; g < tripleGroups; g++) {
           const kind = selectedKinds[g % selectedKinds.length];
@@ -923,11 +960,11 @@
         if (matchedKinds.length > 0) {
           state.matchingKinds = matchedKinds;
           vibrate(24);
-          playCrumbleSound();
+          playScatterMatchSound();
           state.iq += 2 * matchedKinds.length;
           saveState();
           renderAll();
-          spawnCrumbleShards();
+          spawnScatterSparks();
 
           setTimeout(() => {
             state.tray = state.tray.filter((t) => !matchedKinds.includes(t.kind));
@@ -938,13 +975,13 @@
               state.iq += 5;
               state.screen = 'victory';
               saveState();
-              playTone(987.77, 0.25, 'triangle', 0.1);
+              playSimpleTone(987.77, 0.25, 'triangle', 0.1);
             } else if (state.tray.length >= TRAY_CAPACITY) {
               state.screen = 'gameover';
-              playTone(220, 0.28, 'sawtooth', 0.06);
+              playSimpleTone(220, 0.28, 'sawtooth', 0.06);
             }
             renderAll();
-          }, 260);
+          }, 320);
           return;
         }
 
@@ -958,7 +995,7 @@
 
         if (state.tray.length >= TRAY_CAPACITY) {
           state.screen = 'gameover';
-          playTone(220, 0.28, 'sawtooth', 0.06);
+          playSimpleTone(220, 0.28, 'sawtooth', 0.06);
           renderAll();
         }
       }
@@ -981,7 +1018,7 @@
         state.tray.push({ ...tile });
         state.hintIds = [];
         vibrate(12);
-        playTone(540 + tile.z * 70, 0.09, 'sine', 0.07);
+        playTapSound(tile.z);
         renderAll();
         checkMatchesAndEndState();
       }
@@ -1005,7 +1042,7 @@
         }
         state.tiles = state.tiles.map((t, i) => ({ ...t, ...coords[i] }));
         saveState();
-        playTone(440, 0.14, 'triangle', 0.08);
+        playSimpleTone(440, 0.14, 'triangle', 0.08);
         showToast('Board shuffled');
         renderAll();
       }
@@ -1030,7 +1067,7 @@
         state.boosters.hint -= 1;
         state.hintIds = matchGroup.slice(0, 2);
         saveState();
-        playTone(698.46, 0.15, 'sine', 0.08);
+        playSimpleTone(698.46, 0.15, 'sine', 0.08);
         showToast('Highlighted matching free tiles');
         renderAll();
       }
@@ -1050,7 +1087,7 @@
         state.tiles.splice(insertAt, 0, last.tile);
         state.hintIds = [];
         saveState();
-        playTone(392, 0.12, 'sine', 0.07);
+        playSimpleTone(392, 0.12, 'sine', 0.07);
         showToast('Move undone');
         renderAll();
       }
@@ -1221,16 +1258,20 @@
       function renderTray() {
         trayFrameEl.classList.remove('danger', 'full');
         if (state.tray.length >= TRAY_CAPACITY) trayFrameEl.classList.add('full');
-        else if (state.tray.length === TRAY_CAPACITY - 1) trayFrameEl.classList.add('danger');
+        else if (state.tray.length >= TRAY_CAPACITY - 1) trayFrameEl.classList.add('danger');
 
+        const scatterDirs = ['scatter-left', 'scatter-mid', 'scatter-right'];
+        let matchIdx = 0;
         let html = '';
+
         for (let i = 0; i < TRAY_CAPACITY; i++) {
           const item = state.tray[i];
           if (item) {
             const isMatching = state.matchingKinds.includes(item.kind);
+            const dirClass = isMatching ? scatterDirs[matchIdx++ % scatterDirs.length] : '';
             html += `
               <div class="tray-slot">
-                <div class="tray-tile ${isMatching ? 'matching' : ''}">
+                <div class="tray-tile ${isMatching ? `matching ${dirClass}` : ''}">
                   <div class="tray-tile-base"></div>
                   <div class="tray-tile-face">${renderTileFace(item.kind)}</div>
                 </div>
@@ -1332,9 +1373,7 @@
           const subpanelHtml = state.activeOptionTab === 'theme'
             ? `<div class="opt-subpanel"><strong>Theme:</strong> ${state.options.theme.toUpperCase()} — Tap arrow again to cycle Forest / Jade / Midnight.</div>`
             : state.activeOptionTab === 'how'
-            ? `<div class="opt-subpanel"><strong>How to Play:</strong> Tap uncovered tiles to send them to the 4-slot tray. Match 3 identical tiles to crumble them!</div>`
-            : state.activeOptionTab === 'noads'
-            ? `<div class="opt-subpanel"><strong>No Ads:</strong> Sidebar banner ${state.options.noAds ? 'Hidden' : 'Active'}.</div>`
+            ? `<div class="opt-subpanel"><strong>How to Play:</strong> Tap uncovered tiles to send them to the 6-slot tray. Match 3 identical tiles to scatter & clear them!</div>`
             : '';
 
           modalLayerEl.innerHTML = `
@@ -1383,14 +1422,9 @@
                 <button type="button" class="opt-arrow-btn" id="btn-opt-how">›</button>
               </div>
 
-              <div class="opt-row-card">
-                <div class="opt-row-left"><span>♛</span><span>No Ads</span></div>
-                <button type="button" class="opt-arrow-btn" id="btn-opt-noads">›</button>
-              </div>
-
               ${subpanelHtml}
 
-              <div class="sidebar-banner-wrap ${state.options.noAds ? 'ad-hidden' : ''}" id="sidebar-banner-ad"></div>
+              <div class="sidebar-banner-wrap" id="sidebar-banner-ad"></div>
 
               <div class="opt-row-card">
                 <div class="opt-row-left"><span>↺</span><span>Restart</span></div>
@@ -1452,14 +1486,6 @@
             state.activeOptionTab = state.activeOptionTab === 'how' ? null : 'how';
             renderAll();
           };
-          document.getElementById('btn-opt-noads').onclick = () => {
-            if (state.activeOptionTab === 'noads') {
-              state.options.noAds = !state.options.noAds;
-            } else {
-              state.activeOptionTab = 'noads';
-            }
-            saveState(); renderAll();
-          };
           document.getElementById('btn-opt-restart').onclick = () => startLevel(state.level);
           return;
         }
@@ -1479,7 +1505,7 @@
               </div>
               <div>
                 <h1>AK Mahjong</h1>
-                <p class="subtitle">Match three of a kind in the 4-slot tray under night rain and crickets.</p>
+                <p class="subtitle">Match three of a kind in the 6-slot tray under night rain and crickets.</p>
               </div>
               <button type="button" class="btn-primary" id="btn-play-start">Play · Lv.${state.level}</button>
             </div>
@@ -1512,7 +1538,7 @@
           modalLayerEl.innerHTML = `
             <div class="modal-card">
               <h2>Tray Full</h2>
-              <p class="subtitle">All 4 slots filled without a triple match.</p>
+              <p class="subtitle">All 6 slots filled without a triple match.</p>
               <button type="button" class="btn-primary" id="btn-retry-level">Try Again · Lv.${state.level}</button>
               <button type="button" class="btn-secondary" id="btn-go-title">Title Screen</button>
             </div>
