@@ -775,7 +775,6 @@
                     this.forestGain.gain.value = 0.0001;
                     this.forestGain.connect(this.ambienceGain);
 
-                    // Soft night breeze through trees
                     const breezeSource = ctx.createBufferSource();
                     breezeSource.buffer = this.createNoiseBuffer(5);
                     breezeSource.loop = true;
@@ -1593,7 +1592,6 @@
                 }
             }
 
-            // Smartlink Refill Modal when Shuffle / Undo / Hint is 0
             function openRefillModal(powerKey) {
                 const cfg = REFILL_CONFIG[powerKey];
                 if (!cfg) return;
